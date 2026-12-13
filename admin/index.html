@@ -5,32 +5,55 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin Signage Masjid</title>
 <style>
-  :root { --p: #4A2E1C; --a: #EE8A1C; }
+  :root { --p: #4A2E1C; --a: #EE8A1C; --bg: #F5F1EA; --line: #E6DFD3; --ink: #241B14; --mute: #7A6F64; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #f4f3ef; color: #1b1f1d; }
-  header { background: var(--p); color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 5; }
-  header h1 { font-size: 17px; margin: 0; }
-  main { max-width: 860px; margin: 0 auto; padding: 16px; }
-  section { background: #fff; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-  h2 { font-size: 16px; margin: 0 0 10px; color: var(--p); }
-  label { display: block; font-size: 13px; color: #555; margin: 8px 0 3px; }
-  input, textarea, select { width: 100%; padding: 9px 10px; border: 1px solid #d5d3cc; border-radius: 8px; font: inherit; background: #fff; }
-  textarea { min-height: 80px; }
-  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-  button { background: var(--p); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
-  button.sec { background: #e7e5de; color: #1b1f1d; } button.del { background: #b3261e; }
-  .save { position: fixed; right: 18px; bottom: 18px; padding: 14px 24px; font-size: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
-  .slide { border: 1px solid #e5e3dc; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
-  .slide img, .slide video { max-height: 110px; border-radius: 6px; display: block; margin-top: 6px; }
-  .chk { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .chk input { width: auto; }
-  .hint { font-size: 12px; color: #777; }
-  #login { max-width: 360px; margin: 12vh auto; }
-  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1b1f1d; color: #fff; padding: 10px 18px; border-radius: 8px; }
-  .big { font-size: 17px; padding: 14px; width: 100%; margin-top: 6px; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: var(--p); color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; }
+  header img { width: 40px; height: 40px; border-radius: 50%; background: #fff; padding: 2px; object-fit: contain; }
+  header h1 { font-size: 16px; margin: 0; flex: 1; line-height: 1.25; } header h1 small { display: block; font-weight: 400; opacity: .7; font-size: 12px; }
+  header a { color: #fff; font-size: 13px; }
+  nav { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); display: flex; justify-content: center; flex-wrap: wrap; padding: 0 8px; }
+  nav button { background: none; color: var(--mute); border-radius: 0; border-bottom: 3px solid transparent; padding: 12px; white-space: nowrap; }
+  nav button.on { color: var(--ink); border-bottom-color: var(--a); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 14px 100px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  h3 { font-size: 13px; margin: 18px 0 2px; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+  input, textarea, select { width: 100%; padding: 10px 12px; border: 1px solid #D8D0C2; border-radius: 10px; font: inherit; background: #fff; color: var(--ink); }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--a); border-color: transparent; }
+  input[type=color] { height: 44px; padding: 4px; }
+  input[type=file] { border-style: dashed; font-size: 13px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; align-items: end; }
+  .row.num { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+  @media (max-width: 520px) { nav { display: grid; grid-template-columns: repeat(3, 1fr); } nav button { padding: 9px 4px; font-size: 13px; } .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .row > div { min-width: 0; }
+  button { background: var(--p); color: #fff; border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.sec { background: #EFEAE0; color: var(--ink); } button.del { background: #FBE9E7; color: #A3261B; }
+  .chk { display: flex; gap: 10px; align-items: center; margin-top: 10px; } .chk input { width: 20px; height: 20px; accent-color: var(--p); flex: none; }
+  .hint { font-size: 12px; color: var(--mute); margin-top: 3px; font-weight: 400; }
+  .slide { border: 1px solid var(--line); background: #FCFAF6; border-radius: 12px; padding: 4px 14px 14px; margin-top: 12px; }
+  .slide img, .slide video { max-width: 100%; max-height: 140px; border-radius: 8px; display: block; margin-top: 8px; }
+  .acts { display: flex; gap: 6px; align-items: center; margin-top: 12px; flex-wrap: wrap; } .acts .chk { margin: 0; flex: 1; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; z-index: 6; }
+  .bar span { flex: 1; max-width: 520px; font-size: 13px; color: var(--mute); }
+  .bar span.dirty { color: #A55A00; font-weight: 700; } .bar span.bad { color: #A3261B; font-weight: 700; }
+  .tv { border-radius: 12px; padding: 14px; color: #F6EEE2; margin: 10px 0 4px; }
+  .tv .h { display: flex; align-items: center; gap: 10px; font-weight: 700; } .tv .h img { width: 36px; height: 36px; border-radius: 50%; background: #fff; padding: 2px; object-fit: contain; }
+  .tv .h small { display: block; font-weight: 400; opacity: .65; font-size: 11px; }
+  .tv .jam { font: 700 34px/1.2 ui-monospace, monospace; margin: 8px 0; }
+  .tv .k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; font-size: 12px; }
+  .tv .k div { border-radius: 8px; padding: 6px; background: rgba(255,255,255,.07); } .tv .k b { display: block; font-size: 17px; }
+  #login, #tunggu { max-width: 380px; margin: 8vh auto; }
+  .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; z-index: 9; width: max-content; max-width: 92vw; }
 </style>
 </head>
 <body>
-<header><h1>Admin Signage Masjid</h1><button class="sec" id="logout" hidden>Keluar</button></header>
+<header><img src="../assets/logo.jpg" alt=""><h1>Admin Signage<small>Masjid Al Fattah</small></h1>
+  <a href="../" target="_blank">Lihat TV</a><button class="sec" id="logout" hidden>Keluar</button></header>
+<nav id="tabs" hidden></nav>
 <main>
   <section id="login">
     <h2>Masuk</h2>
@@ -79,7 +102,8 @@ async function start() {
     $('tunggu-email').textContent = u.user?.email || ''; $('tunggu').hidden = false; return;
   }
   $('panel').hidden = false;
-  const { data } = await sb.from('config').select('data').eq('id', 1).single();
+  const { data } = await sb.from('config').select('data,updated_at').eq('id', 1).single();
+  savedAt = data?.data && Object.keys(data.data).length ? data.updated_at : null;
   D = merge(window.DEFAULT_DATA, data?.data && Object.keys(data.data).length ? data.data : null);
   render();
 }
@@ -105,6 +129,30 @@ async function daftarAdmin() {
   });
 }
 
+const NM = { imsak: 'Imsak', subuh: 'Subuh', terbit: 'Terbit', dhuha: 'Dhuha', dzuhur: 'Dzuhur', ashar: 'Ashar', maghrib: 'Maghrib', isya: 'Isya' };
+const TABS = { utama: 'Utama', slide: 'Slide', agenda: 'Agenda & Kas', waktu: 'Waktu', tampilan: 'Tampilan', akun: 'Akun' };
+let tab = 'utama', savedAt = null, dirty = false;
+const src = u => /^(https?:|data:)/.test(u) ? u : '../' + u;
+function showTab() {
+  $('tabs').hidden = false;
+  $('tabs').innerHTML = Object.entries(TABS).map(([k, v]) => `<button data-go="${k}" class="${k === tab ? 'on' : ''}">${v}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.go; showTab(); scrollTo(0, 0); });
+  document.querySelectorAll('[data-tab]').forEach(d => d.hidden = d.dataset.tab !== tab);
+}
+function status(bad) {
+  const el = $('status'); el.className = bad ? 'bad' : dirty ? 'dirty' : '';
+  el.textContent = bad || (dirty ? 'Ada perubahan yang belum disimpan' : savedAt ? 'Terakhir disimpan ' + new Date(savedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : 'Belum pernah disimpan. TV memakai pengaturan bawaan.');
+}
+function preview() {
+  const t = D.tema, box = $('tv');
+  box.style.background = `radial-gradient(120% 90% at 85% 0%, ${t.primer}, transparent 70%), ${t.latar}`;
+  box.innerHTML = `<div class="h">${D.masjid.logo ? `<img src="${esc(src(D.masjid.logo))}" alt="">` : ''}<div>${esc(D.masjid.nama)}<small>${esc(D.masjid.alamat)}</small></div></div>
+    <div class="jam">13:20<span style="font-size:14px;color:${t.aksen}"> 00</span></div>
+    <div class="k"><div>Dzuhur<b>11:31</b></div><div style="background:${t.aksen};color:#1a1406">Ashar<b>14:58</b></div><div>Maghrib<b>17:46</b></div></div>`;
+}
+const touched = () => { dirty = true; status(); preview(); };
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+
 // f(path, label, type) membuat input yang terikat ke D
 const get = p => p.split('.').reduce((o, k) => o?.[k], D);
 const setv = (p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], D)[last] = v; };
@@ -112,20 +160,21 @@ function f(p, label, type = 'text', hint = '') {
   const v = get(p);
   if (type === 'check') return `<div class="chk"><input type="checkbox" data-p="${p}" data-t="check" ${v ? 'checked' : ''}><span>${label}</span></div>`;
   if (type === 'area') return `<label>${label}</label><textarea data-p="${p}" data-t="area">${esc(v)}</textarea>${hint ? `<div class="hint">${hint}</div>` : ''}`;
-  return `<label>${label}</label><input data-p="${p}" data-t="${type}" type="${type}" value="${esc(v)}">${hint ? `<div class="hint">${hint}</div>` : ''}`;
+  return `<div><label>${label}</label><input data-p="${p}" data-t="${type}" type="${type}" value="${esc(v)}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
 }
 
 function render() {
   const s = D.slides;
   $('panel').innerHTML = `
+  <div data-tab="utama">
   <section><h2>Mode cepat</h2>
     ${f('modeAcara.aktif', '<b>Mode Acara</b> — layar penuh sambutan (untuk event)', 'check')}
     <div class="row">${f('modeAcara.judul', 'Judul acara')}${f('modeAcara.subjudul', 'Keterangan')}</div>
     ${f('ramadhan.aktif', '<b>Mode Ramadhan</b> — tampilkan imsak & waktu berbuka', 'check')}
   </section>
-
   <section><h2>Teks berjalan</h2>${f('_rt', 'Satu baris = satu pesan', 'area')}</section>
-
+  </div>
+  <div data-tab="slide">
   <section><h2>Slide (gambar, video, pengumuman)</h2>
     <div id="slides">${s.map((x, i) => `<div class="slide">
       <div class="row">
@@ -136,43 +185,45 @@ function render() {
       </div>
       ${x.jenis === 'teks' ? `<label>Judul</label><input data-i="${i}" data-k="judul" value="${esc(x.judul)}"><label>Isi</label><textarea data-i="${i}" data-k="isi">${esc(x.isi)}</textarea>`
         : `<label>File ${x.jenis} <span class="hint">(gambar 1920×1080 JPG; video MP4 720p, maks ±20 MB)</span></label><input type="file" data-up="${i}" accept="${x.jenis === 'gambar' ? 'image/*' : 'video/mp4'}">
-           ${x.url ? (x.jenis === 'gambar' ? `<img src="${esc(x.url)}">` : `<video src="${esc(x.url)}" muted controls></video>`) : ''}`}
-      <div class="chk"><input type="checkbox" data-i="${i}" data-k="aktif" ${x.aktif !== false ? 'checked' : ''}><span>Aktif</span>
-        <span style="flex:1"></span>
+           ${x.url ? (x.jenis === 'gambar' ? `<img src="${esc(src(x.url))}">` : `<video src="${esc(src(x.url))}" muted controls></video>`) : ''}`}
+      <div class="acts"><div class="chk"><input type="checkbox" data-i="${i}" data-k="aktif" ${x.aktif !== false ? 'checked' : ''}><span>Aktif</span></div>
         <button class="sec" data-mv="${i}" data-d="-1">↑</button><button class="sec" data-mv="${i}" data-d="1">↓</button>
         <button class="del" data-del="${i}">Hapus</button></div>
     </div>`).join('')}</div>
     <button class="sec" id="add-slide">+ Tambah slide</button>
   </section>
-
+  </div>
+  <div data-tab="agenda">
   <section><h2>Petugas Jumat</h2><div class="row">${f('jumat.tanggal', 'Tanggal (teks)')}${f('jumat.khatib', 'Khatib')}${f('jumat.imam', 'Imam')}${f('jumat.muadzin', 'Muadzin')}</div></section>
-
   <section><h2>Kajian rutin</h2>${f('_kj', 'Format per baris: Hari | Jam | Judul | Pemateri', 'area', 'Contoh: Ahad | Ba\'da Maghrib | Tafsir Juz Amma | Ust. Ahmad')}</section>
-
   <section><h2>Laporan kas</h2>${f('kas.tampil', 'Tampilkan', 'check')}
     <div class="row">${f('kas.periode', 'Periode')}${f('kas.masuk', 'Pemasukan', 'number')}${f('kas.keluar', 'Pengeluaran', 'number')}${f('kas.saldo', 'Saldo', 'number')}</div></section>
-
-  <section><h2>Waktu iqamah & sholat (menit)</h2>
-    <div class="row">${['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'].map(k => f('iqamah.' + k, 'Iqamah ' + k, 'number')).join('')}</div>
-    <div class="row">${f('durasiAdzan', 'Tampilan adzan', 'number')}${f('durasiSholat', 'Layar tenang saat sholat', 'number')}${f('durasiJumat', 'Layar tenang Jumat', 'number')}${f('peringatanMenit', 'Peringatan sebelum adzan', 'number')}</div>
-  </section>
-
-  <section><h2>Koreksi jadwal (± menit)</h2><div class="hint">Isi jika jadwal berbeda dengan jadwal Kemenag/masjid. Contoh: -1 atau 2.</div>
-    <div class="row">${['imsak', 'subuh', 'terbit', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'].map(k => f('koreksi.' + k, k, 'number')).join('')}</div>
-    ${f('hijriOffset', 'Koreksi tanggal Hijriah (± hari)', 'number')}
-  </section>
-
   <section><h2>Hadits / mutiara kata</h2>${f('_hd', 'Format per baris: Teks | Sumber', 'area')}</section>
-
-  <section><h2>Identitas & tampilan</h2>
-    <div class="row">${f('masjid.nama', 'Nama masjid')}${f('masjid.alamat', 'Alamat singkat')}</div>
-    <label>Logo (PNG transparan)</label><input type="file" id="up-logo" accept="image/*">${D.masjid.logo ? `<img src="${esc(D.masjid.logo)}" style="max-height:60px;margin-top:6px;background:#0B1412;padding:6px;border-radius:6px">` : ''}
-    <div class="row">${f('tema.primer', 'Warna utama', 'color')}${f('tema.aksen', 'Warna aksen', 'color')}${f('tema.latar', 'Warna latar', 'color')}</div>
-    <div class="row">${f('lokasi.lat', 'Lintang', 'number')}${f('lokasi.lng', 'Bujur', 'number')}${f('lokasi.tz', 'Zona (WIB=7)', 'number')}</div>
-  </section>
+  </div>
+  <div data-tab="waktu">
+  <section><h2>Jeda iqamah</h2><div class="hint">Menit dari adzan sampai iqamah.</div>
+    <div class="row num">${['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'].map(k => f('iqamah.' + k, NM[k], 'number')).join('')}</div></section>
+  <section><h2>Lama tampilan (menit)</h2>
+    <div class="row">${f('durasiAdzan', 'Layar adzan', 'number')}${f('durasiSholat', 'Layar tenang saat sholat', 'number')}${f('durasiJumat', 'Layar tenang Jumat', 'number')}${f('peringatanMenit', 'Peringatan sebelum adzan', 'number')}</div></section>
+  <section><h2>Koreksi jadwal (± menit)</h2><div class="hint">Isi hanya bila berbeda dengan jadwal Kemenag. Contoh: -1 atau 2.</div>
+    <div class="row num">${Object.keys(NM).map(k => f('koreksi.' + k, NM[k], 'number')).join('')}</div>
+    ${f('hijriOffset', 'Koreksi tanggal Hijriah (± hari)', 'number')}</section>
+  </div>
+  <div data-tab="tampilan">
+  <section><h2>Pratinjau warna & identitas</h2><div id="tv" class="tv"></div></section>
+  <section><h2>Identitas masjid</h2>
+    <div class="row">${f('masjid.nama', 'Nama masjid')}${f('masjid.alamat', 'Keterangan di bawah nama')}</div>
+    <label>Ganti logo</label><input type="file" id="up-logo" accept="image/*"><div class="hint">Gambar persegi. Di TV tampil dalam lingkaran putih.</div>
+    <h3>Warna</h3>
+    <div class="row">${f('tema.primer', 'Panel', 'color')}${f('tema.aksen', 'Aksen', 'color')}${f('tema.latar', 'Latar', 'color')}</div>
+    <p><button class="sec" id="reset-tema">Kembalikan warna Al Fattah</button></p>
+    <h3>Lokasi jadwal sholat</h3>
+    <div class="row">${f('lokasi.lat', 'Lintang', 'number')}${f('lokasi.lng', 'Bujur', 'number')}${f('lokasi.tz', 'Zona waktu (WIB = 7)', 'number')}</div></section>
+  </div>
+  <div data-tab="akun">
   <section><h2>Akun admin</h2><div id="admins">Memuat…</div></section>
-  <div style="height:70px"></div>
-  <button class="save" id="save">Simpan & kirim ke TV</button>`;
+  </div>
+  <div class="bar"><span id="status"></span><button id="save">Simpan & kirim ke TV</button></div>`;
 
   // nilai turunan (array → teks)
   const ta = n => document.querySelector(`[data-p="${n}"]`);
@@ -182,20 +233,23 @@ function render() {
 
   document.querySelectorAll('[data-p]').forEach(el => el.onchange = () => {
     const p = el.dataset.p, t = el.dataset.t;
-    if (p.startsWith('_')) return derived();
+    if (p.startsWith('_')) { derived(); return touched(); }
     setv(p, t === 'check' ? el.checked : t === 'number' ? Number(el.value) : el.value);
+    touched();
   });
   document.querySelectorAll('[data-i]').forEach(el => el.onchange = () => {
     const x = D.slides[el.dataset.i], k = el.dataset.k;
     x[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
-    if (k === 'jenis') render();
+    touched(); if (k === 'jenis') render();
   });
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Hapus slide ini?')) { D.slides.splice(b.dataset.del, 1); render(); } });
-  document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = +b.dataset.mv, j = i + +b.dataset.d; if (j < 0 || j >= D.slides.length) return; [D.slides[i], D.slides[j]] = [D.slides[j], D.slides[i]]; render(); });
-  $('add-slide').onclick = () => { D.slides.push({ id: 's' + Date.now(), jenis: 'teks', judul: '', isi: '', durasi: 10, aktif: true }); render(); };
-  document.querySelectorAll('[data-up]').forEach(el => el.onchange = async () => { const u = await upload(el.files[0]); if (u) { D.slides[el.dataset.up].url = u; render(); } });
-  $('up-logo').onchange = async e => { const u = await upload(e.target.files[0]); if (u) { D.masjid.logo = u; render(); } };
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Hapus slide ini?')) { D.slides.splice(b.dataset.del, 1); touched(); render(); } });
+  document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = +b.dataset.mv, j = i + +b.dataset.d; if (j < 0 || j >= D.slides.length) return; [D.slides[i], D.slides[j]] = [D.slides[j], D.slides[i]]; touched(); render(); });
+  $('add-slide').onclick = () => { D.slides.push({ id: 's' + Date.now(), jenis: 'teks', judul: '', isi: '', durasi: 10, aktif: true }); touched(); render(); };
+  document.querySelectorAll('[data-up]').forEach(el => el.onchange = async () => { const u = await upload(el.files[0]); if (u) { D.slides[el.dataset.up].url = u; touched(); render(); } });
+  $('up-logo').onchange = async e => { const u = await upload(e.target.files[0]); if (u) { D.masjid.logo = u; touched(); render(); } };
+  $('reset-tema').onclick = () => { D.tema = { ...window.DEFAULT_DATA.tema }; touched(); render(); };
   $('save').onclick = save;
+  showTab(); status(); preview();
   daftarAdmin();
 }
 
@@ -214,7 +268,9 @@ async function save() {
   // select() agar ketahuan bila ditolak aturan database (tidak ada baris yang berubah)
   const { data, error: err } = await sb.from('config').update({ data: D, updated_at: new Date().toISOString() }).eq('id', 1).select('id');
   const error = err || (!data.length && { message: 'akun ini belum disetujui' });
-  toast(error ? 'Gagal simpan: ' + error.message : 'Tersimpan ✓ TV akan memperbarui dalam ≤5 menit');
+  if (error) { status('Gagal simpan: ' + error.message); return toast('Gagal simpan: ' + error.message); }
+  dirty = false; savedAt = new Date().toISOString(); status();
+  toast('Tersimpan ✓ TV memperbarui dalam ≤5 menit');
 }
 function derived() {
   const v = n => document.querySelector(`[data-p="${n}"]`).value.split('\n').map(s => s.trim()).filter(Boolean);

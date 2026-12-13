@@ -8,6 +8,9 @@ create table if not exists public.config (
 insert into public.config (id) values (1) on conflict do nothing;
 
 alter table public.config enable row level security;
+-- Izin akses lewat Data API (ditulis eksplisit agar tidak bergantung pada pengaturan project)
+grant select on public.config to anon, authenticated;
+grant update on public.config to authenticated;
 -- TV (tanpa login) hanya boleh membaca
 create policy "baca publik" on public.config for select using (true);
 -- Hanya admin yang login yang boleh mengubah

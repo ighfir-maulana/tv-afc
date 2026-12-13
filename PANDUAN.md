@@ -14,7 +14,10 @@ STB MXQ Pro ──► Fully Kiosk Browser ──► https://<user>.github.io/<re
 ## 1. Supabase (database & login admin)
 1. Daftar di https://supabase.com → **New project** (region: Singapore).
 2. Buka **SQL Editor** → tempel isi `supabase/schema.sql` → **Run**.
-3. **Authentication → Users → Add user**: buat 2 akun admin (email + sandi). Matikan *Allow new users to sign up* di **Authentication → Sign In / Providers** agar orang lain tidak bisa daftar.
+3. **Authentication → Sign In / Providers**: biarkan *Allow new users to sign up* **aktif**, dan **matikan** *Confirm email* (provider Email). Keamanan dijaga oleh persetujuan admin.
+   - Buat akun admin pertama lewat tombol **Daftar akun baru** di halaman admin.
+   - Jalankan `supabase/approval.sql` di SQL Editor, setelah mengganti email contoh di bagian bawah dengan email admin pertama.
+   - Pendaftar berikutnya cukup **Daftar**, lalu admin menekan **Setujui** di bagian *Akun admin*. Setujui hanya orang yang Anda kenal dan yang memberi tahu bahwa ia baru mendaftar.
 4. **Project Settings → API**: salin *Project URL* dan *anon public key* ke `config.js`.
 
 > Catatan: project Supabase gratis akan di-*pause* jika 7 hari tidak ada aktivitas. Karena TV sinkron tiap 5 menit, ini tidak akan terjadi selama TV sering menyala. Jika ter-pause, TV tetap jalan memakai data terakhir; cukup klik *Restore* di dashboard Supabase.

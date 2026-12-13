@@ -36,7 +36,12 @@
     <h2>Masuk</h2>
     <label>Email</label><input id="email" type="email" autocomplete="username">
     <label>Kata sandi</label><input id="pass" type="password" autocomplete="current-password">
-    <p><button id="btn-login">Masuk</button></p>
+    <p><button id="btn-login">Masuk</button> <button class="sec" id="btn-daftar">Daftar akun baru</button></p>
+    <div class="hint">Akun baru harus disetujui admin sebelum bisa mengubah TV.</div>
+  </section>
+  <section id="tunggu" hidden>
+    <h2>Menunggu persetujuan</h2>
+    <p>Akun <b id="tunggu-email"></b> sudah terdaftar. Minta admin masjid menekan <b>Setujui</b>, lalu muat ulang halaman ini.</p>
   </section>
   <div id="panel" hidden></div>
 </main>
@@ -55,14 +60,49 @@ $('btn-login').onclick = async () => {
   const { error } = await sb.auth.signInWithPassword({ email: $('email').value, password: $('pass').value });
   if (error) toast('Gagal masuk: ' + error.message); else start();
 };
+$('btn-daftar').onclick = async () => {
+  const email = $('email').value.trim(), password = $('pass').value;
+  if (!email || password.length < 8) return toast('Isi email dan kata sandi minimal 8 karakter');
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if (error) return toast('Gagal daftar: ' + error.message);
+  if (data.session) start(); else toast('Terdaftar. Cek email Anda, lalu masuk.');
+};
 $('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 sb.auth.getSession().then(({ data }) => data.session && start());
 
 async function start() {
-  $('login').hidden = true; $('logout').hidden = false; $('panel').hidden = false;
+  $('login').hidden = true; $('logout').hidden = false;
+  const { data: ok, error: cek } = await sb.rpc('is_admin');
+  if (cek) return toast('Database belum siap: jalankan supabase/approval.sql');
+  if (!ok) {
+    const { data: u } = await sb.auth.getUser();
+    $('tunggu-email').textContent = u.user?.email || ''; $('tunggu').hidden = false; return;
+  }
+  $('panel').hidden = false;
   const { data } = await sb.from('config').select('data').eq('id', 1).single();
   D = merge(window.DEFAULT_DATA, data?.data && Object.keys(data.data).length ? data.data : null);
   render();
+}
+
+async function daftarAdmin() {
+  const box = $('admins');
+  const { data: me } = await sb.auth.getUser();
+  const { data, error } = await sb.from('admins').select('user_id,email,approved').order('created_at');
+  if (error) { box.textContent = 'Gagal memuat: ' + error.message; return; }
+  box.innerHTML = data.map(a => `<div class="chk"><span style="flex:1">${esc(a.email)} — <b>${a.approved ? 'Admin' : 'Menunggu'}</b></span>
+    ${a.user_id === me.user.id ? '<span class="hint">akun Anda</span>'
+      : `${a.approved ? `<button class="sec" data-acc="${a.user_id}" data-v="0">Cabut</button>` : `<button data-acc="${a.user_id}" data-v="1">Setujui</button>`}
+         <button class="del" data-rm="${a.user_id}">Tolak</button>`}</div>`).join('');
+  box.querySelectorAll('[data-acc]').forEach(b => b.onclick = async () => {
+    if (b.dataset.v === '1' && !confirm('Jadikan akun ini admin? Pastikan Anda mengenal pemiliknya.')) return;
+    const { error } = await sb.from('admins').update({ approved: b.dataset.v === '1' }).eq('user_id', b.dataset.acc);
+    if (error) toast(error.message); daftarAdmin();
+  });
+  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
+    if (!confirm('Hapus akun ini dari daftar?')) return;
+    const { error } = await sb.from('admins').delete().eq('user_id', b.dataset.rm);
+    if (error) toast(error.message); daftarAdmin();
+  });
 }
 
 // f(path, label, type) membuat input yang terikat ke D
@@ -130,6 +170,7 @@ function render() {
     <div class="row">${f('tema.primer', 'Warna utama', 'color')}${f('tema.aksen', 'Warna aksen', 'color')}${f('tema.latar', 'Warna latar', 'color')}</div>
     <div class="row">${f('lokasi.lat', 'Lintang', 'number')}${f('lokasi.lng', 'Bujur', 'number')}${f('lokasi.tz', 'Zona (WIB=7)', 'number')}</div>
   </section>
+  <section><h2>Akun admin</h2><div id="admins">Memuat…</div></section>
   <div style="height:70px"></div>
   <button class="save" id="save">Simpan & kirim ke TV</button>`;
 
@@ -155,6 +196,7 @@ function render() {
   document.querySelectorAll('[data-up]').forEach(el => el.onchange = async () => { const u = await upload(el.files[0]); if (u) { D.slides[el.dataset.up].url = u; render(); } });
   $('up-logo').onchange = async e => { const u = await upload(e.target.files[0]); if (u) { D.masjid.logo = u; render(); } };
   $('save').onclick = save;
+  daftarAdmin();
 }
 
 async function upload(file) {
@@ -169,7 +211,9 @@ async function upload(file) {
 
 async function save() {
   derived();
-  const { error } = await sb.from('config').update({ data: D, updated_at: new Date().toISOString() }).eq('id', 1);
+  // select() agar ketahuan bila ditolak aturan database (tidak ada baris yang berubah)
+  const { data, error: err } = await sb.from('config').update({ data: D, updated_at: new Date().toISOString() }).eq('id', 1).select('id');
+  const error = err || (!data.length && { message: 'akun ini belum disetujui' });
   toast(error ? 'Gagal simpan: ' + error.message : 'Tersimpan ✓ TV akan memperbarui dalam ≤5 menit');
 }
 function derived() {

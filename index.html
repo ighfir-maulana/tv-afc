@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signage Masjid</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="display.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <img id="logo" alt="" hidden>
+      <div><h1 id="nama"></h1><p id="alamat"></p></div>
+    </div>
+    <div class="dates"><div id="tgl-masehi"></div><div id="tgl-hijri"></div></div>
+  </header>
+
+  <main class="mid">
+    <section class="stage" id="stage"></section>
+    <aside class="side">
+      <div class="clock"><span id="jam">--:--</span><span id="detik">--</span></div>
+      <div class="next">
+        <div class="next-label" id="next-label">Menuju</div>
+        <div class="next-name" id="next-name">—</div>
+        <div class="next-count" id="next-count">--:--:--</div>
+      </div>
+      <div class="info" id="info"></div>
+    </aside>
+  </main>
+
+  <section class="prayers" id="prayers"></section>
+  <footer class="ticker"><div class="ticker-track" id="ticker"></div></footer>
+</div>
+
+<div id="overlay" hidden>
+  <div class="ov-top">
+    <div class="ov-brand"><img id="ov-logo" alt=""><span id="ov-nama"></span></div>
+    <div class="ov-clock num" id="ov-clock"></div>
+  </div>
+  <div class="ov-center">
+    <div class="ov-kicker" id="ov-kicker"></div>
+    <div class="ov-title" id="ov-title"></div>
+    <div class="ov-count num" id="ov-count"></div>
+    <div class="ov-bar" id="ov-bar"><i id="ov-fill"></i></div>
+  </div>
+  <div class="ov-tips" id="ov-sub"></div>
+</div>
+<div id="warn" hidden></div>
+
+<script src="config.js"></script>
+<script src="shared/defaults.js"></script>
+<script src="shared/prayer.js"></script>
+<script src="display.js"></script>
+</body>
+</html>

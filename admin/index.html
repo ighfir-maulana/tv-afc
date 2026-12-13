@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Signage Masjid</title>
+<style>
+  :root { --p: #4A2E1C; --a: #EE8A1C; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #f4f3ef; color: #1b1f1d; }
+  header { background: var(--p); color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 17px; margin: 0; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  section { background: #fff; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  h2 { font-size: 16px; margin: 0 0 10px; color: var(--p); }
+  label { display: block; font-size: 13px; color: #555; margin: 8px 0 3px; }
+  input, textarea, select { width: 100%; padding: 9px 10px; border: 1px solid #d5d3cc; border-radius: 8px; font: inherit; background: #fff; }
+  textarea { min-height: 80px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  button { background: var(--p); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.sec { background: #e7e5de; color: #1b1f1d; } button.del { background: #b3261e; }
+  .save { position: fixed; right: 18px; bottom: 18px; padding: 14px 24px; font-size: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  .slide { border: 1px solid #e5e3dc; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .slide img, .slide video { max-height: 110px; border-radius: 6px; display: block; margin-top: 6px; }
+  .chk { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .chk input { width: auto; }
+  .hint { font-size: 12px; color: #777; }
+  #login { max-width: 360px; margin: 12vh auto; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1b1f1d; color: #fff; padding: 10px 18px; border-radius: 8px; }
+  .big { font-size: 17px; padding: 14px; width: 100%; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header><h1>Admin Signage Masjid</h1><button class="sec" id="logout" hidden>Keluar</button></header>
+<main>
+  <section id="login">
+    <h2>Masuk</h2>
+    <label>Email</label><input id="email" type="email" autocomplete="username">
+    <label>Kata sandi</label><input id="pass" type="password" autocomplete="current-password">
+    <p><button id="btn-login">Masuk</button></p>
+  </section>
+  <div id="panel" hidden></div>
+</main>
+<script src="../config.js"></script>
+<script src="../shared/defaults.js"></script>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const C = window.APP_CONFIG, sb = createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let D;
+const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); };
+function merge(a, b) { if (!b) return structuredClone(a); const o = Array.isArray(a) ? [] : {}; for (const k in a) o[k] = a[k]; for (const k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) ? merge(a[k], b[k]) : b[k]; return o; }
+
+$('btn-login').onclick = async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value, password: $('pass').value });
+  if (error) toast('Gagal masuk: ' + error.message); else start();
+};
+$('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+sb.auth.getSession().then(({ data }) => data.session && start());
+
+async function start() {
+  $('login').hidden = true; $('logout').hidden = false; $('panel').hidden = false;
+  const { data } = await sb.from('config').select('data').eq('id', 1).single();
+  D = merge(window.DEFAULT_DATA, data?.data && Object.keys(data.data).length ? data.data : null);
+  render();
+}
+
+// f(path, label, type) membuat input yang terikat ke D
+const get = p => p.split('.').reduce((o, k) => o?.[k], D);
+const setv = (p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], D)[last] = v; };
+function f(p, label, type = 'text', hint = '') {
+  const v = get(p);
+  if (type === 'check') return `<div class="chk"><input type="checkbox" data-p="${p}" data-t="check" ${v ? 'checked' : ''}><span>${label}</span></div>`;
+  if (type === 'area') return `<label>${label}</label><textarea data-p="${p}" data-t="area">${esc(v)}</textarea>${hint ? `<div class="hint">${hint}</div>` : ''}`;
+  return `<label>${label}</label><input data-p="${p}" data-t="${type}" type="${type}" value="${esc(v)}">${hint ? `<div class="hint">${hint}</div>` : ''}`;
+}
+
+function render() {
+  const s = D.slides;
+  $('panel').innerHTML = `
+  <section><h2>Mode cepat</h2>
+    ${f('modeAcara.aktif', '<b>Mode Acara</b> — layar penuh sambutan (untuk event)', 'check')}
+    <div class="row">${f('modeAcara.judul', 'Judul acara')}${f('modeAcara.subjudul', 'Keterangan')}</div>
+    ${f('ramadhan.aktif', '<b>Mode Ramadhan</b> — tampilkan imsak & waktu berbuka', 'check')}
+  </section>
+
+  <section><h2>Teks berjalan</h2>${f('_rt', 'Satu baris = satu pesan', 'area')}</section>
+
+  <section><h2>Slide (gambar, video, pengumuman)</h2>
+    <div id="slides">${s.map((x, i) => `<div class="slide">
+      <div class="row">
+        <div><label>Jenis</label><select data-i="${i}" data-k="jenis">${['teks', 'gambar', 'video'].map(j => `<option ${x.jenis === j ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
+        <div><label>Durasi (detik)</label><input type="number" data-i="${i}" data-k="durasi" value="${x.durasi || 10}"></div>
+        <div><label>Tampil mulai</label><input type="date" data-i="${i}" data-k="mulai" value="${x.mulai || ''}"></div>
+        <div><label>Sampai</label><input type="date" data-i="${i}" data-k="selesai" value="${x.selesai || ''}"></div>
+      </div>
+      ${x.jenis === 'teks' ? `<label>Judul</label><input data-i="${i}" data-k="judul" value="${esc(x.judul)}"><label>Isi</label><textarea data-i="${i}" data-k="isi">${esc(x.isi)}</textarea>`
+        : `<label>File ${x.jenis} <span class="hint">(gambar 1920×1080 JPG; video MP4 720p, maks ±20 MB)</span></label><input type="file" data-up="${i}" accept="${x.jenis === 'gambar' ? 'image/*' : 'video/mp4'}">
+           ${x.url ? (x.jenis === 'gambar' ? `<img src="${esc(x.url)}">` : `<video src="${esc(x.url)}" muted controls></video>`) : ''}`}
+      <div class="chk"><input type="checkbox" data-i="${i}" data-k="aktif" ${x.aktif !== false ? 'checked' : ''}><span>Aktif</span>
+        <span style="flex:1"></span>
+        <button class="sec" data-mv="${i}" data-d="-1">↑</button><button class="sec" data-mv="${i}" data-d="1">↓</button>
+        <button class="del" data-del="${i}">Hapus</button></div>
+    </div>`).join('')}</div>
+    <button class="sec" id="add-slide">+ Tambah slide</button>
+  </section>
+
+  <section><h2>Petugas Jumat</h2><div class="row">${f('jumat.tanggal', 'Tanggal (teks)')}${f('jumat.khatib', 'Khatib')}${f('jumat.imam', 'Imam')}${f('jumat.muadzin', 'Muadzin')}</div></section>
+
+  <section><h2>Kajian rutin</h2>${f('_kj', 'Format per baris: Hari | Jam | Judul | Pemateri', 'area', 'Contoh: Ahad | Ba\'da Maghrib | Tafsir Juz Amma | Ust. Ahmad')}</section>
+
+  <section><h2>Laporan kas</h2>${f('kas.tampil', 'Tampilkan', 'check')}
+    <div class="row">${f('kas.periode', 'Periode')}${f('kas.masuk', 'Pemasukan', 'number')}${f('kas.keluar', 'Pengeluaran', 'number')}${f('kas.saldo', 'Saldo', 'number')}</div></section>
+
+  <section><h2>Waktu iqamah & sholat (menit)</h2>
+    <div class="row">${['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'].map(k => f('iqamah.' + k, 'Iqamah ' + k, 'number')).join('')}</div>
+    <div class="row">${f('durasiAdzan', 'Tampilan adzan', 'number')}${f('durasiSholat', 'Layar tenang saat sholat', 'number')}${f('durasiJumat', 'Layar tenang Jumat', 'number')}${f('peringatanMenit', 'Peringatan sebelum adzan', 'number')}</div>
+  </section>
+
+  <section><h2>Koreksi jadwal (± menit)</h2><div class="hint">Isi jika jadwal berbeda dengan jadwal Kemenag/masjid. Contoh: -1 atau 2.</div>
+    <div class="row">${['imsak', 'subuh', 'terbit', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'].map(k => f('koreksi.' + k, k, 'number')).join('')}</div>
+    ${f('hijriOffset', 'Koreksi tanggal Hijriah (± hari)', 'number')}
+  </section>
+
+  <section><h2>Hadits / mutiara kata</h2>${f('_hd', 'Format per baris: Teks | Sumber', 'area')}</section>
+
+  <section><h2>Identitas & tampilan</h2>
+    <div class="row">${f('masjid.nama', 'Nama masjid')}${f('masjid.alamat', 'Alamat singkat')}</div>
+    <label>Logo (PNG transparan)</label><input type="file" id="up-logo" accept="image/*">${D.masjid.logo ? `<img src="${esc(D.masjid.logo)}" style="max-height:60px;margin-top:6px;background:#0B1412;padding:6px;border-radius:6px">` : ''}
+    <div class="row">${f('tema.primer', 'Warna utama', 'color')}${f('tema.aksen', 'Warna aksen', 'color')}${f('tema.latar', 'Warna latar', 'color')}</div>
+    <div class="row">${f('lokasi.lat', 'Lintang', 'number')}${f('lokasi.lng', 'Bujur', 'number')}${f('lokasi.tz', 'Zona (WIB=7)', 'number')}</div>
+  </section>
+  <div style="height:70px"></div>
+  <button class="save" id="save">Simpan & kirim ke TV</button>`;
+
+  // nilai turunan (array → teks)
+  const ta = n => document.querySelector(`[data-p="${n}"]`);
+  ta('_rt').value = D.runningText.join('\n');
+  ta('_kj').value = D.kajian.map(k => [k.hari, k.jam, k.judul, k.pemateri].join(' | ')).join('\n');
+  ta('_hd').value = D.hadits.map(h => [h.teks, h.sumber].join(' | ')).join('\n');
+
+  document.querySelectorAll('[data-p]').forEach(el => el.onchange = () => {
+    const p = el.dataset.p, t = el.dataset.t;
+    if (p.startsWith('_')) return derived();
+    setv(p, t === 'check' ? el.checked : t === 'number' ? Number(el.value) : el.value);
+  });
+  document.querySelectorAll('[data-i]').forEach(el => el.onchange = () => {
+    const x = D.slides[el.dataset.i], k = el.dataset.k;
+    x[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
+    if (k === 'jenis') render();
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Hapus slide ini?')) { D.slides.splice(b.dataset.del, 1); render(); } });
+  document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = +b.dataset.mv, j = i + +b.dataset.d; if (j < 0 || j >= D.slides.length) return; [D.slides[i], D.slides[j]] = [D.slides[j], D.slides[i]]; render(); });
+  $('add-slide').onclick = () => { D.slides.push({ id: 's' + Date.now(), jenis: 'teks', judul: '', isi: '', durasi: 10, aktif: true }); render(); };
+  document.querySelectorAll('[data-up]').forEach(el => el.onchange = async () => { const u = await upload(el.files[0]); if (u) { D.slides[el.dataset.up].url = u; render(); } });
+  $('up-logo').onchange = async e => { const u = await upload(e.target.files[0]); if (u) { D.masjid.logo = u; render(); } };
+  $('save').onclick = save;
+}
+
+async function upload(file) {
+  if (!file) return;
+  if (file.size > 25e6) { toast('File terlalu besar (maks 25 MB). Kompres dulu.'); return; }
+  toast('Mengunggah…');
+  const path = Date.now() + '-' + file.name.replace(/[^\w.-]/g, '_');
+  const { error } = await sb.storage.from('media').upload(path, file, { cacheControl: '31536000' });
+  if (error) { toast('Gagal unggah: ' + error.message); return; }
+  return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+
+async function save() {
+  derived();
+  const { error } = await sb.from('config').update({ data: D, updated_at: new Date().toISOString() }).eq('id', 1);
+  toast(error ? 'Gagal simpan: ' + error.message : 'Tersimpan ✓ TV akan memperbarui dalam ≤5 menit');
+}
+function derived() {
+  const v = n => document.querySelector(`[data-p="${n}"]`).value.split('\n').map(s => s.trim()).filter(Boolean);
+  D.runningText = v('_rt');
+  D.kajian = v('_kj').map(l => { const [hari, jam, judul, pemateri] = l.split('|').map(s => s.trim()); return { hari, jam, judul, pemateri }; });
+  D.hadits = v('_hd').map(l => { const [teks, sumber] = l.split('|').map(s => s.trim()); return { teks, sumber }; });
+}
+</script>
+</body>
+</html>

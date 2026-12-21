@@ -1,4 +1,4 @@
-// Isi setelah membuat project Supabase (lihat PANDUAN.md langkah 1).
+// Isi setelah membuat project Supabase (lihat docs/installation-guide.id.md langkah 1).
 // Anon key memang aman ditaruh di sini: hak tulis dijaga oleh RLS + login admin.
 window.APP_CONFIG = {
   SUPABASE_URL: 'https://siywafwpjccqzlhlgvuv.supabase.co',

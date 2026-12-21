@@ -1,0 +1,5 @@
+.claude/
+*.bundle
+.env
+.DS_Store
+Thumbs.db

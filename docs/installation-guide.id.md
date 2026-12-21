@@ -24,7 +24,7 @@ STB MXQ Pro ──► Fully Kiosk Browser ──► https://<user>.github.io/<re
 
 ## 2. GitHub Pages (hosting tampilan & admin)
 1. Buat akun GitHub → repository baru, misal `signage-masjid` (Public).
-2. Unggah semua file folder ini (kecuali `.claude/`).
+2. Unggah semua file proyek ini (atau fork repository).
 3. **Settings → Pages → Branch: main / root → Save**.
 4. Alamat:
    - TV: `https://<user>.github.io/signage-masjid/`

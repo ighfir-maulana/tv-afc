@@ -1,0 +1,23 @@
+name: Keep Supabase alive
+
+# Menyapa database setiap hari agar project Supabase gratis tidak di-pause.
+on:
+  schedule:
+    - cron: '17 1 * * *'   # 08.17 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Panggil server_time
+        run: |
+          URL=$(sed -n "s/.*SUPABASE_URL: '\([^']*\)'.*/\1/p" config.js)
+          KEY=$(sed -n "s/.*SUPABASE_ANON_KEY: '\([^']*\)'.*/\1/p" config.js)
+          curl --fail --silent --show-error --retry 3 --max-time 60 \
+            -X POST "$URL/rest/v1/rpc/server_time" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'

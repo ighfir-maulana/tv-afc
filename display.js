@@ -8,11 +8,12 @@
   const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const HBULAN = ['Muharram', 'Safar', 'Rabiul Awal', 'Rabiul Akhir', 'Jumadil Awal', 'Jumadil Akhir', 'Rajab', "Sya'ban", 'Ramadhan', 'Syawal', "Dzulqa'dah", 'Dzulhijjah'];
 
-  let data = merge(window.DEFAULT_DATA, JSON.parse(localStorage.getItem(LS_DATA) || 'null'));
+  let data = siapkan(JSON.parse(localStorage.getItem(LS_DATA) || 'null'));
   let offset = Number(localStorage.getItem(LS_OFFSET) || 0); // koreksi jam dari server
   let lastSync = 0, today = null, times = null;
 
   function merge(a, b) { if (!b) return JSON.parse(JSON.stringify(a)); const o = Array.isArray(a) ? [] : {}; for (const k in a) o[k] = a[k]; for (const k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) ? merge(a[k], b[k]) : b[k]; return o; }
+  function siapkan(d) { return window.KelompokSlide.siapkan(merge(window.DEFAULT_DATA, d)); }
   const now = () => new Date(Date.now() + offset);
   // Jam lokal masjid, terlepas dari zona waktu perangkat
   const local = () => { const d = new Date(now().getTime() + data.lokasi.tz * 3600e3); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), dow: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes(), sec: d.getUTCSeconds(), date: d }; };
@@ -33,7 +34,7 @@
       const [row] = await r.json();
       if (row && row.data) {
         const raw = JSON.stringify(row.data);
-        if (raw !== localStorage.getItem(LS_DATA)) { localStorage.setItem(LS_DATA, raw); data = merge(window.DEFAULT_DATA, row.data); applyStatic(); buildSlides(); today = null; }
+        if (raw !== localStorage.getItem(LS_DATA)) { localStorage.setItem(LS_DATA, raw); data = siapkan(row.data); applyStatic(); buildSlides(); today = null; }
       }
       lastSync = Date.now();
       precache();
@@ -64,14 +65,20 @@
   let slideEls = [], slideIdx = -1, slideTimer = null;
   function slideList() {
     const l = local(), tgl = `${l.y}-${p2(l.m)}-${p2(l.d)}`;
-    const list = data.slides.filter(s => s.aktif !== false && (!s.mulai || s.mulai <= tgl) && (!s.selesai || s.selesai >= tgl));
+    const tampil = x => x.aktif !== false && (!x.mulai || x.mulai <= tgl) && (!x.selesai || x.selesai >= tgl);
+    const ada = data.kelompok.map(k => k.id);
+    // slide umum dulu, lalu per kelompok yang sedang aktif
+    const list = data.slides.filter(s => ada.indexOf(s.kelompok) < 0 && tampil(s));
+    data.kelompok.filter(tampil).forEach(k => data.slides.forEach(s => { if (s.kelompok === k.id && tampil(s)) list.push(Object.assign({ label: k.nama }, s)); }));
     if (data.jumat.khatib) list.push({ jenis: 'jumat', durasi: 12 });
     if (data.kajian && data.kajian.length) list.push({ jenis: 'kajian', durasi: 15 });
     if (data.kas.tampil) list.push({ jenis: 'kas', durasi: 12 });
     if (data.hadits && data.hadits.length) list.push({ jenis: 'hadits', durasi: 12 });
     return list;
   }
+  const dalil = s => s.jenis === 'teks' && (s.arab || s.sumber);
   function slideHtml(s) {
+    if (dalil(s)) return `<div class="k">${esc(s.label || 'Dalil')}</div><h2>${esc(s.judul)}</h2>${s.arab ? `<div class="arab" lang="ar">${esc(s.arab)}</div>` : ''}<p>${esc(s.isi)}</p><div class="sumber">${esc(s.sumber)}</div>`;
     if (s.jenis === 'teks') return `<div class="k">${esc(s.label || 'Pengumuman')}</div><h2>${esc(s.judul)}</h2><p>${esc(s.isi)}</p>`;
     if (s.jenis === 'jumat') { const j = data.jumat; return `<div class="k">Petugas Jumat ${esc(j.tanggal)}</div><h2>Sholat Jumat</h2><table>
       <tr><td>Khatib</td><td>${esc(j.khatib)}</td></tr><tr><td>Imam</td><td>${esc(j.imam)}</td></tr><tr><td>Muadzin</td><td>${esc(j.muadzin)}</td></tr></table>`; }
@@ -83,28 +90,41 @@
   }
   function buildSlides() {
     clearTimeout(slideTimer);
-    const st = $('stage'); st.innerHTML = '';
+    const st = $('stage'); slideEls.forEach(e => muat(e, false)); st.innerHTML = '';
     slideEls = slideList().map(s => {
       const el = document.createElement('div');
-      el.className = 'slide ' + (s.jenis === 'gambar' || s.jenis === 'video' ? 'media' : 'teks');
+      el.className = 'slide ' + (s.jenis === 'gambar' || s.jenis === 'video' ? 'media' + (s.utuh ? ' utuh' : '') : 'teks' + (dalil(s) ? ' dalil' : ''));
       el._s = s;
-      if (s.jenis === 'gambar') { const i = document.createElement('img'); mediaUrl(s.url).then(u => i.src = u); el.appendChild(i); }
-      else if (s.jenis === 'video') { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; mediaUrl(s.url).then(u => v.src = u); el.appendChild(v); }
+      if (s.jenis === 'gambar') { el.appendChild(document.createElement('img')); }
+      else if (s.jenis === 'video') { const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; el.appendChild(v); }
       else el.innerHTML = slideHtml(s);
+      if (el.classList.contains('media') && (s.judul || s.isi)) el.insertAdjacentHTML('beforeend', `<div class="cap">${s.judul ? `<b>${esc(s.judul)}</b>` : ''}${s.isi ? `<span>${esc(s.isi)}</span>` : ''}</div>`);
       st.appendChild(el); return el;
     });
     slideIdx = -1; nextSlide();
   }
+  // Hanya slide aktif & berikutnya yang dimuat, agar memori STB tidak penuh oleh puluhan foto.
+  function muat(el, ya) {
+    const m = el.querySelector('img, video');
+    if (!m || !!el._muat === ya) return;
+    el._muat = ya;
+    if (ya) mediaUrl(el._s.url).then(u => { if (el._muat && !m.getAttribute('src')) m.src = u; else if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    else { const u = m.getAttribute('src'); m.removeAttribute('src'); if (m.load) m.load(); if (u && u.startsWith('blob:')) URL.revokeObjectURL(u); }
+  }
   function nextSlide() {
     clearTimeout(slideTimer);
     if (!slideEls.length) return;
-    slideEls.forEach(e => { e.classList.remove('on'); const v = e.querySelector('video'); if (v) v.pause(); });
+    slideEls.forEach(e => { e.classList.remove('on'); const v = e.querySelector('video'); if (v) { v.autoplay = false; v.pause(); } });
+    const lama = slideEls[slideIdx];
     slideIdx = (slideIdx + 1) % slideEls.length;
+    const depan = slideEls[(slideIdx + 1) % slideEls.length];
+    slideEls.forEach((e, i) => { if (i === slideIdx || e === depan) muat(e, true); else if (e !== lama) muat(e, false); });
     const el = slideEls[slideIdx], s = el._s;
     if (s.jenis === 'hadits') el.innerHTML = slideHtml(s);
+    if (dalil(s)) for (let k = 1; k >= .55; k -= .05) { el.style.setProperty('--skala', k); if (el.scrollHeight <= el.clientHeight) break; } // teks panjang mengecil agar muat
     el.classList.add('on');
     const v = el.querySelector('video');
-    if (v) { v.currentTime = 0; v.play().catch(() => {}); v.onended = nextSlide; slideTimer = setTimeout(nextSlide, Math.max(15, s.durasi || 120) * 1000); }
+    if (v) { if (v.readyState) v.currentTime = 0; v.autoplay = true; v.play().catch(() => {}); v.onended = nextSlide; slideTimer = setTimeout(nextSlide, Math.max(15, s.durasi || 120) * 1000); }
     else slideTimer = setTimeout(nextSlide, (s.durasi || 10) * 1000);
   }
 
@@ -171,7 +191,8 @@
     if (WAJIB.includes(nk) && menuju <= data.peringatanMenit) {
       if (!pre) { pre = document.createElement('div'); pre.className = 'pre'; stage.appendChild(pre); }
       pre.textContent = `${Math.ceil(menuju)} menit menuju adzan ${nama}`;
-    } else if (pre) pre.remove();
+    } else if (pre) { pre.remove(); pre = null; }
+    stage.classList.toggle('ada-pre', !!pre);
 
     // overlay
     const ph = data.modeAcara.aktif ? { kind: 'acara' } : phase(l), ov = $('overlay');

@@ -1,6 +1,6 @@
 // Service worker: aplikasi & font tetap terbuka tanpa internet.
-const APP = 'app-v6';
-const FILES = ['./', 'index.html', 'display.css', 'display.js', 'config.js', 'shared/prayer.js', 'shared/defaults.js', 'manifest.webmanifest', 'assets/logo.jpg'];
+const APP = 'app-v7';
+const FILES = ['./', 'index.html', 'display.css', 'display.js', 'config.js', 'shared/prayer.js', 'shared/defaults.js', 'shared/templates.js', 'manifest.webmanifest', 'assets/logo.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(APP).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== APP && k !== 'media' && k !== 'fonts').map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

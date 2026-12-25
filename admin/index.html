@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin Signage Masjid</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri&family=Caprasimo&display=swap">
 <style>
   :root { --p: #4A2E1C; --a: #EE8A1C; --bg: #F5F1EA; --line: #E6DFD3; --ink: #241B14; --mute: #7A6F64; }
   * { box-sizing: border-box; }
@@ -36,6 +37,18 @@
   .hint { font-size: 12px; color: var(--mute); margin-top: 3px; font-weight: 400; }
   .slide { border: 1px solid var(--line); background: #FCFAF6; border-radius: 12px; padding: 4px 14px 14px; margin-top: 12px; }
   .slide img, .slide video { max-width: 100%; max-height: 140px; border-radius: 8px; display: block; margin-top: 8px; }
+  .kel { border: 1px solid var(--line); border-radius: 12px; margin-top: 12px; padding: 0 14px; } .kel[open] { padding-bottom: 14px; }
+  .kel > summary, .slide > summary { list-style: none; cursor: pointer; display: flex; gap: 10px; align-items: center; padding: 12px 0; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '▾'; color: var(--mute); } details[open] > summary::after { content: '▴'; }
+  summary > span { flex: 1; min-width: 0; font-weight: 700; } summary small { display: block; font-weight: 400; color: var(--mute); font-size: 12px; }
+  summary input { width: 22px; height: 22px; accent-color: var(--p); flex: none; }
+  .kel.on { border-color: var(--a); background: #FFF9F0; }
+  .slide > summary { padding: 8px 0 4px; } .slide > summary > span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .slide > summary img { width: 64px; height: 32px; object-fit: cover; margin: 0; border-radius: 5px; flex: none; }
+  .slide.mati > summary { opacity: .5; }
+  textarea.arab { font: 24px/1.9 Amiri, serif; direction: rtl; min-height: 80px; }
+  .nama-tv { font-family: 'Cooper Black', Caprasimo, serif; font-weight: 400; text-transform: uppercase; }
   .acts { display: flex; gap: 6px; align-items: center; margin-top: 12px; flex-wrap: wrap; } .acts .chk { margin: 0; flex: 1; }
   .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 12px; align-items: center; justify-content: center; z-index: 6; }
   .bar span { flex: 1; max-width: 520px; font-size: 13px; color: var(--mute); }
@@ -70,6 +83,7 @@
 </main>
 <script src="../config.js"></script>
 <script src="../shared/defaults.js"></script>
+<script src="../shared/templates.js"></script>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const C = window.APP_CONFIG, sb = createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
@@ -105,6 +119,7 @@ async function start() {
   const { data } = await sb.from('config').select('data,updated_at').eq('id', 1).single();
   savedAt = data?.data && Object.keys(data.data).length ? data.updated_at : null;
   D = merge(window.DEFAULT_DATA, data?.data && Object.keys(data.data).length ? data.data : null);
+  if (!D.kelompok) { window.KelompokSlide.siapkan(D); dirty = true; }
   render();
 }
 
@@ -146,7 +161,7 @@ function status(bad) {
 function preview() {
   const t = D.tema, box = $('tv');
   box.style.background = `radial-gradient(120% 90% at 85% 0%, ${t.primer}, transparent 70%), ${t.latar}`;
-  box.innerHTML = `<div class="h">${D.masjid.logo ? `<img src="${esc(src(D.masjid.logo))}" alt="">` : ''}<div>${esc(D.masjid.nama)}<small>${esc(D.masjid.alamat)}</small></div></div>
+  box.innerHTML = `<div class="h">${D.masjid.logo ? `<img src="${esc(src(D.masjid.logo))}" alt="">` : ''}<div><span class="nama-tv">${esc(D.masjid.nama)}</span><small>${esc(D.masjid.alamat)}</small></div></div>
     <div class="jam">13:20<span style="font-size:14px;color:${t.aksen}"> 00</span></div>
     <div class="k"><div>Dzuhur<b>11:31</b></div><div style="background:${t.aksen};color:#1a1406">Ashar<b>14:58</b></div><div>Maghrib<b>17:46</b></div></div>`;
 }
@@ -163,8 +178,86 @@ function f(p, label, type = 'text', hint = '') {
   return `<div><label>${label}</label><input data-p="${p}" data-t="${type}" type="${type}" value="${esc(v)}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
 }
 
+// ---------- Slide & kelompok ----------
+const buka = new Set(); // panel yang sedang terbuka, agar tidak menutup saat dirender ulang
+const kelDari = x => D.kelompok.some(k => k.id === x.kelompok) ? x.kelompok : '';
+function slideCard(x) {
+  const i = D.slides.indexOf(x), teks = x.jenis === 'teks';
+  const inp = (k, label, tipe = 'text') => `<div><label>${label}</label><input type="${tipe}" data-i="${i}" data-k="${k}" value="${esc(x[k])}"></div>`;
+  return `<details class="slide ${x.aktif === false ? 'mati' : ''}" data-buka="s:${esc(x.id)}" ${buka.has('s:' + x.id) ? 'open' : ''}>
+    <summary>${x.jenis === 'gambar' && x.url ? `<img loading="lazy" src="${esc(src(x.url))}" alt="">` : ''}<span>${esc(x.judul) || '<i>Belum ada judul</i>'}<small>${x.jenis} · ${x.durasi || 10} detik${x.aktif === false ? ' · disembunyikan' : ''}</small></span></summary>
+    <div class="row">
+      <div><label>Jenis</label><select data-i="${i}" data-k="jenis">${['teks', 'gambar', 'video'].map(j => `<option ${x.jenis === j ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
+      <div><label>Kelompok</label><select data-i="${i}" data-k="kelompok"><option value="">Umum</option>${D.kelompok.map(k => `<option value="${esc(k.id)}" ${k.id === x.kelompok ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></div>
+      ${inp('durasi', 'Durasi (detik)', 'number')}
+    </div>
+    ${teks ? '' : `<label>File ${x.jenis} <span class="hint">(ukuran pas 1920×960, rasio 2:1; maks 25 MB)</span></label><input type="file" data-up="${i}" accept="${x.jenis === 'gambar' ? 'image/*' : 'video/mp4'}">
+      ${x.url ? (x.jenis === 'gambar' ? `<img loading="lazy" src="${esc(src(x.url))}" alt="">` : `<video src="${esc(src(x.url))}" muted controls preload="none"></video>`) : ''}
+      <div class="chk"><input type="checkbox" data-i="${i}" data-k="utuh" ${x.utuh ? 'checked' : ''}><span>Jangan potong tepi gambar (untuk halaman PPT atau poster)</span></div>`}
+    ${inp('judul', teks ? 'Judul' : 'Nama tempat / judul (tampil di atas gambar)')}
+    ${teks ? `<label>Teks Arab (opsional)</label><textarea class="arab" data-i="${i}" data-k="arab">${esc(x.arab)}</textarea>` : ''}
+    <label>${teks ? 'Isi / terjemahan' : 'Penjelasan singkat'}</label><textarea data-i="${i}" data-k="isi">${esc(x.isi)}</textarea>
+    ${teks ? inp('sumber', 'Sumber dalil (opsional)') : ''}
+    <div class="row">${inp('mulai', 'Tampil mulai', 'date')}${inp('selesai', 'Sampai', 'date')}</div>
+    <div class="acts"><div class="chk"><input type="checkbox" data-i="${i}" data-k="aktif" ${x.aktif !== false ? 'checked' : ''}><span>Tampilkan</span></div>
+      <button class="sec" data-mv="${i}" data-d="-1" aria-label="Naikkan">↑</button><button class="sec" data-mv="${i}" data-d="1" aria-label="Turunkan">↓</button>
+      <button class="del" data-del="${i}">Hapus</button></div>
+  </details>`;
+}
+function kelompokHtml(k) {
+  const isi = D.slides.filter(x => kelDari(x) === k.id), id = esc(k.id), on = !k.id || k.aktif;
+  const tgl = k.mulai || k.selesai ? ` · ${k.mulai || '…'} s.d. ${k.selesai || '…'}` : '';
+  return `<details class="kel ${on ? 'on' : ''}" data-buka="k:${id}" ${buka.has('k:' + k.id) ? 'open' : ''}>
+    <summary>${k.id ? `<input type="checkbox" data-kel="${id}" data-f="aktif" aria-label="Aktifkan ${esc(k.nama)}" ${k.aktif ? 'checked' : ''}>` : ''}<span>${esc(k.nama)}<small>${isi.length} slide · ${k.id ? (k.aktif ? 'aktif' : 'nonaktif') : 'selalu aktif'}${tgl}</small></span></summary>
+    ${k.id ? `<div class="row">
+      <div><label>Nama kelompok</label><input data-kel="${id}" data-f="nama" value="${esc(k.nama)}"></div>
+      <div><label>Tampil mulai</label><input type="date" data-kel="${id}" data-f="mulai" value="${esc(k.mulai)}"></div>
+      <div><label>Sampai</label><input type="date" data-kel="${id}" data-f="selesai" value="${esc(k.selesai)}"></div></div>` : ''}
+    ${isi.map(slideCard).join('')}
+    <label>Unggah banyak gambar sekaligus <span class="hint">(PPT: simpan dulu sebagai JPG)</span></label><input type="file" multiple accept="image/*" data-banyak="${id}">
+    <div class="acts"><button class="sec" data-add="${id}">+ Tambah slide</button>
+      ${k.id ? `<button class="sec" data-kmv="${id}" data-d="-1" aria-label="Naikkan kelompok">↑</button><button class="sec" data-kmv="${id}" data-d="1" aria-label="Turunkan kelompok">↓</button><button class="del" data-kdel="${id}">Hapus kelompok</button>` : ''}</div>
+  </details>`;
+}
+function pasangSlide() {
+  const semua = (sel, fn) => document.querySelectorAll(sel).forEach(fn), kel = id => D.kelompok.find(k => k.id === id);
+  const ubah = () => { touched(); render(); };
+  const baru = (k, o) => { const x = { id: 's' + Date.now() + Math.random().toString(36).slice(2, 6), kelompok: k, jenis: 'teks', judul: '', isi: '', durasi: 12, aktif: true, ...o }; D.slides.push(x); return x; };
+  semua('[data-buka]', el => el.ontoggle = () => buka[el.open ? 'add' : 'delete'](el.dataset.buka));
+  semua('[data-kel]', el => {
+    el.onclick = e => e.stopPropagation();
+    el.onchange = () => { kel(el.dataset.kel)[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; ubah(); };
+  });
+  semua('[data-i]', el => el.onchange = () => {
+    const x = D.slides[el.dataset.i], k = el.dataset.k;
+    x[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
+    touched(); if (['jenis', 'kelompok', 'aktif'].includes(k)) render();
+  });
+  semua('[data-del]', b => b.onclick = () => { if (confirm('Hapus slide ini?')) { D.slides.splice(b.dataset.del, 1); ubah(); } });
+  semua('[data-mv]', b => b.onclick = () => { // tukar dengan tetangga di kelompok yang sama
+    const x = D.slides[b.dataset.mv], sama = D.slides.filter(y => kelDari(y) === kelDari(x)), y = sama[sama.indexOf(x) + +b.dataset.d];
+    if (!y) return;
+    const i = D.slides.indexOf(x), j = D.slides.indexOf(y); D.slides[i] = y; D.slides[j] = x; ubah();
+  });
+  semua('[data-add]', b => b.onclick = () => { buka.add('s:' + baru(b.dataset.add).id); ubah(); });
+  semua('[data-up]', el => el.onchange = async () => { const x = D.slides[el.dataset.up], u = await upload(el.files[0]); if (u) { x.url = u; ubah(); } });
+  semua('[data-banyak]', el => el.onchange = async () => {
+    const files = [...el.files].sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true })), k = el.dataset.banyak;
+    let n = 0;
+    for (const file of files) { const u = await upload(file); if (u) { baru(k, { jenis: 'gambar', url: u }); n++; } }
+    if (n) { ubah(); toast(`${n} dari ${files.length} gambar ditambahkan. Jangan lupa simpan.`); }
+  });
+  semua('[data-kmv]', b => b.onclick = () => { const i = D.kelompok.indexOf(kel(b.dataset.kmv)), j = i + +b.dataset.d; if (j < 0 || j >= D.kelompok.length) return; [D.kelompok[i], D.kelompok[j]] = [D.kelompok[j], D.kelompok[i]]; ubah(); });
+  semua('[data-kdel]', b => b.onclick = () => {
+    const k = kel(b.dataset.kdel), n = D.slides.filter(x => x.kelompok === k.id).length;
+    if (!confirm(`Hapus kelompok "${k.nama}" beserta ${n} slide di dalamnya?`)) return;
+    D.slides = D.slides.filter(x => x.kelompok !== k.id); D.kelompok = D.kelompok.filter(x => x !== k); ubah();
+  });
+  $('add-kel').onclick = () => { const id = 'k' + Date.now(); D.kelompok.push({ id, nama: 'Kelompok baru', aktif: false }); buka.add('k:' + id); ubah(); };
+  $('add-tpl').onclick = () => { const n = window.KelompokSlide.tambahTemplate(D); if (n) ubah(); toast(n ? `${n} template ditambahkan (nonaktif)` : 'Semua template sudah ada'); };
+}
+
 function render() {
-  const s = D.slides;
   $('panel').innerHTML = `
   <div data-tab="utama">
   <section><h2>Mode cepat</h2>
@@ -175,22 +268,10 @@ function render() {
   <section><h2>Teks berjalan</h2>${f('_rt', 'Satu baris = satu pesan', 'area')}</section>
   </div>
   <div data-tab="slide">
-  <section><h2>Slide (gambar, video, pengumuman)</h2>
-    <div id="slides">${s.map((x, i) => `<div class="slide">
-      <div class="row">
-        <div><label>Jenis</label><select data-i="${i}" data-k="jenis">${['teks', 'gambar', 'video'].map(j => `<option ${x.jenis === j ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
-        <div><label>Durasi (detik)</label><input type="number" data-i="${i}" data-k="durasi" value="${x.durasi || 10}"></div>
-        <div><label>Tampil mulai</label><input type="date" data-i="${i}" data-k="mulai" value="${x.mulai || ''}"></div>
-        <div><label>Sampai</label><input type="date" data-i="${i}" data-k="selesai" value="${x.selesai || ''}"></div>
-      </div>
-      ${x.jenis === 'teks' ? `<label>Judul</label><input data-i="${i}" data-k="judul" value="${esc(x.judul)}"><label>Isi</label><textarea data-i="${i}" data-k="isi">${esc(x.isi)}</textarea>`
-        : `<label>File ${x.jenis} <span class="hint">(gambar 1920×1080 JPG; video MP4 720p, maks ±20 MB)</span></label><input type="file" data-up="${i}" accept="${x.jenis === 'gambar' ? 'image/*' : 'video/mp4'}">
-           ${x.url ? (x.jenis === 'gambar' ? `<img src="${esc(src(x.url))}">` : `<video src="${esc(src(x.url))}" muted controls></video>`) : ''}`}
-      <div class="acts"><div class="chk"><input type="checkbox" data-i="${i}" data-k="aktif" ${x.aktif !== false ? 'checked' : ''}><span>Aktif</span></div>
-        <button class="sec" data-mv="${i}" data-d="-1">↑</button><button class="sec" data-mv="${i}" data-d="1">↓</button>
-        <button class="del" data-del="${i}">Hapus</button></div>
-    </div>`).join('')}</div>
-    <button class="sec" id="add-slide">+ Tambah slide</button>
+  <section><h2>Kelompok slide</h2>
+    <div class="hint">Nyalakan satu kelompok untuk menampilkan semua slide di dalamnya. Isi tanggal bila hanya untuk musim tertentu, misalnya Ramadhan.</div>
+    ${[{ id: '', nama: 'Umum' }, ...D.kelompok].map(kelompokHtml).join('')}
+    <div class="acts"><button class="sec" id="add-kel">+ Kelompok baru</button><button class="sec" id="add-tpl">Pulihkan template dalil</button></div>
   </section>
   </div>
   <div data-tab="agenda">
@@ -237,15 +318,7 @@ function render() {
     setv(p, t === 'check' ? el.checked : t === 'number' ? Number(el.value) : el.value);
     touched();
   });
-  document.querySelectorAll('[data-i]').forEach(el => el.onchange = () => {
-    const x = D.slides[el.dataset.i], k = el.dataset.k;
-    x[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
-    touched(); if (k === 'jenis') render();
-  });
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Hapus slide ini?')) { D.slides.splice(b.dataset.del, 1); touched(); render(); } });
-  document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = +b.dataset.mv, j = i + +b.dataset.d; if (j < 0 || j >= D.slides.length) return; [D.slides[i], D.slides[j]] = [D.slides[j], D.slides[i]]; touched(); render(); });
-  $('add-slide').onclick = () => { D.slides.push({ id: 's' + Date.now(), jenis: 'teks', judul: '', isi: '', durasi: 10, aktif: true }); touched(); render(); };
-  document.querySelectorAll('[data-up]').forEach(el => el.onchange = async () => { const u = await upload(el.files[0]); if (u) { D.slides[el.dataset.up].url = u; touched(); render(); } });
+  pasangSlide();
   $('up-logo').onchange = async e => { const u = await upload(e.target.files[0]); if (u) { D.masjid.logo = u; touched(); render(); } };
   $('reset-tema').onclick = () => { D.tema = { ...window.DEFAULT_DATA.tema }; touched(); render(); };
   $('save').onclick = save;

@@ -15,7 +15,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--lata
 .top { display: flex; justify-content: space-between; align-items: center; }
 .brand { display: flex; align-items: center; gap: 1.2vw; }
 .brand img { height: 7.5vh; width: 7.5vh; object-fit: contain; background: #fff; border-radius: 50%; padding: .35vh; }
-.brand h1 { font-size: 2.2vw; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+/* Cooper Black berlisensi komersial; Caprasimo (OFL) adalah pengganti bebas yang bentuknya paling dekat. */
+.brand h1, #ov-nama { font-family: 'Cooper Black', Caprasimo, serif; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; }
+.brand h1 { font-size: 2.5vw; line-height: 1.1; }
 .brand p { font-size: 1.05vw; color: var(--redup); }
 .dates { text-align: right; font-size: 1.35vw; font-weight: 600; line-height: 1.35; }
 #tgl-hijri { color: var(--emas); }
@@ -24,11 +26,21 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--lata
 .stage { position: relative; border-radius: 1.2vw; overflow: hidden; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); }
 .slide { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; display: flex; }
 .slide.on { opacity: 1; }
-.slide img, .slide video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.slide img, .slide video { width: 100%; height: 100%; object-fit: cover; }
+.slide.utuh img, .slide.utuh video { object-fit: contain; }
+.cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 5vw 2.4vw 1.6vw; background: linear-gradient(transparent, rgba(12,8,5,.72) 45%, rgba(12,8,5,.9)); }
+.cap b { display: block; font-size: 2.5vw; font-weight: 800; line-height: 1.15; }
+.cap span { display: block; font-size: 1.55vw; line-height: 1.4; margin-top: .4vw; color: rgba(246,238,226,.88); }
+.stage.ada-pre .cap { padding-bottom: 5.2vw; }
 .slide.teks { flex-direction: column; justify-content: center; padding: 4vw 5vw; gap: 1.5vw; }
 .slide.teks .k { font-size: 1.1vw; letter-spacing: .25em; text-transform: uppercase; color: var(--aksen); font-weight: 700; }
 .slide.teks h2 { font-size: 3.6vw; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
 .slide.teks p { font-size: 2vw; line-height: 1.45; color: var(--redup); max-width: 50ch; }
+.slide.dalil { padding: 2.2vw 4vw; gap: 1.1vw; }
+.slide.dalil h2 { font-size: 2.6vw; }
+.slide.dalil .arab { font-family: Amiri, 'Noto Naskh Arabic', serif; font-size: calc(3vw * var(--skala, 1)); line-height: 1.75; direction: rtl; text-align: right; color: var(--teks); max-width: none; }
+.slide.dalil p { font-size: calc(2vw * var(--skala, 1)); max-width: none; color: rgba(246,238,226,.88); }
+.slide.dalil .sumber { font-size: 1.5vw; font-weight: 700; color: var(--emas); }
 .slide table { font-size: 1.7vw; border-collapse: collapse; margin-top: .5vw; }
 .slide td { padding: .5vw 2.5vw .5vw 0; border-bottom: 1px solid rgba(255,255,255,.08); }
 .slide td:last-child { text-align: right; font-weight: 700; }
